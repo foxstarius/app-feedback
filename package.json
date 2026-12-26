@@ -1,0 +1,55 @@
+{
+  "name": "app-feedback",
+  "version": "0.1.0",
+  "description": "Bug reports and ideas sent from inside an app: collected in the browser, checked on the server, turned into a GitHub issue.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/browser.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "server": [
+        "./dist/server.d.ts"
+      ],
+      "browser": [
+        "./dist/browser.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'test/*.test.ts'",
+    "check": "npm run typecheck && npm test && npm run build",
+    "prepack": "npm run check"
+  },
+  "peerDependencies": {
+    "html-to-image": "^1.11.13"
+  },
+  "peerDependenciesMeta": {
+    "html-to-image": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "html-to-image": "^1.11.13",
+    "typescript": "^7.1.2"
+  }
+}
