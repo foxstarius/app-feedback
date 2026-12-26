@@ -4,7 +4,10 @@ Bug reports and ideas sent from inside an app. The browser part collects what we
 
 The dialog, the route, sign-in, storage, deletion and all wording stay in the app. There are no runtime dependencies.
 
-A private project by Andreas Franzon, started in December 2026. Not published, and no licence is given.
+```bash
+npm install app-feedback
+npm install html-to-image   # only for the browser part
+```
 
 ## Server
 
@@ -40,7 +43,7 @@ const screenshot = await capturePage({ include: (el) => !el.classList.contains("
 const { errors, console, requests } = getDiagnostics();
 ```
 
-- The app must have `html-to-image` installed to use this part.
+- The app must have `html-to-image` installed to use this part, or it won't build.
 - `recordError` adds an error that the page caught itself, such as in an error boundary.
 - `shrinkImage`, `readAsDataUrl` and `imageFiles` handle pasted, dropped and chosen images.
 
@@ -52,20 +55,6 @@ const { errors, console, requests } = getDiagnostics();
 - **Deleting a report in the app doesn't delete the issue** or the screenshots in GitHub.
 - The app decides who may send, how often, and how large a request may be.
 
-## Using it in an app
-
-```bash
-npm pack
-```
-
-Put the file in the app, for example in `vendor/`, and depend on it:
-
-```json
-"app-feedback": "file:vendor/app-feedback-0.1.0.tgz"
-```
-
-The build needs no token. In a Dockerfile, copy the file before the install step. Give every change a new version number, since a package manager may otherwise use an old file from its cache.
-
 ## Development
 
 Needs Node 22.18 or later, which runs the tests' TypeScript directly.
@@ -74,3 +63,11 @@ Needs Node 22.18 or later, which runs the tests' TypeScript directly.
 npm install
 npm run check
 ```
+
+## Versions
+
+Below 1.0, a new minor version (0.2) may change the API. A patch (0.1.1) doesn't.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). A personal project by Andreas Franzon, started in December 2026.

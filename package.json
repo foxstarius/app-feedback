@@ -2,8 +2,18 @@
   "name": "app-feedback",
   "version": "0.1.0",
   "description": "Bug reports and ideas sent from inside an app: collected in the browser, checked on the server, turned into a GitHub issue.",
-  "private": true,
-  "license": "UNLICENSED",
+  "keywords": [
+    "feedback",
+    "bug-report",
+    "github-issues",
+    "screenshot"
+  ],
+  "author": "Andreas Franzon",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/foxstarius/app-feedback.git"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
