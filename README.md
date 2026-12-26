@@ -34,6 +34,8 @@ await store.setOutcome(saved.id, outcome);
 - `cleanReport` clamps every field, keeps the newest diagnostics and drops the rest. The codes are `title-required`, `too-many-screenshots`, `screenshot-type` and `screenshot-too-large`. `maxScreenshotChars` lowers the limit per image.
 - `sendToGithub` never throws. The outcome is `sent`, `failed` or `not-configured`.
 - `labels` are left out if GitHub refuses them.
+- `timeoutMs` is how long each call to GitHub may take, 20 seconds unless set. Lower it where the user waits for the answer.
+- A report's `kind` is `problem`, `idea` or `other`, for an app that doesn't ask. Anything else counts as a problem.
 - `branchFiles` are files that the screenshot branch starts with, for a host that must be told not to build it.
 - `buildIssue` and `githubClient` can be used on their own.
 

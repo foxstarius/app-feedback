@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  buildIssue, cleanReport, IDEA_TITLE_PREFIX, ISSUE_TITLE_PREFIX, SCREENSHOT_BRANCH, sendToGithub,
+  buildIssue, cleanReport, IDEA_TITLE_PREFIX, ISSUE_TITLE_PREFIX, OTHER_TITLE_PREFIX, SCREENSHOT_BRANCH, sendToGithub,
   type ReportMeta, type StoredReport,
 } from "../src/server.ts";
 
@@ -60,8 +60,9 @@ describe("cleanReport", () => {
     assert.ok(!("admin" in result));
   });
 
-  it("keeps an idea and treats anything else as a problem", () => {
+  it("keeps a known kind and treats anything else as a problem", () => {
     assert.equal(cleaned({ title: "x", kind: "idea" }).kind, "idea");
+    assert.equal(cleaned({ title: "x", kind: "other" }).kind, "other");
     assert.equal(cleaned({ title: "x", kind: "something" }).kind, "problem");
     assert.equal(cleaned({ title: "x" }).kind, "problem");
   });
@@ -101,6 +102,12 @@ describe("buildIssue", () => {
     const { title, body } = buildIssue(report({ kind: "idea", description: "Export a list" }), meta);
     assert.equal(title, `${IDEA_TITLE_PREFIX} The list is empty (app.example.com)`);
     assert.ok(body.includes("## What it would help with\n\nExport a list"));
+  });
+
+  it("doesn't call it a bug when the app hasn't asked", () => {
+    const { title, body } = buildIssue(report({ kind: "other" }), meta);
+    assert.equal(title, `${OTHER_TITLE_PREFIX} The list is empty (app.example.com)`);
+    assert.ok(body.includes("## What they wrote\n\nI opened the list"));
   });
 
   it("keeps a code fence intact when the content contains backticks", () => {
@@ -200,6 +207,17 @@ describe("sendToGithub", () => {
     const result = await sendToGithub(report(), meta, { ...refused.options, labels: ["feedback"] });
     assert.equal(result.status, "sent");
     assert.equal(refused.calls.length, 2);
+  });
+
+  it("gives up after the time it is given", async () => {
+    const hanging = ((_url: string, init: RequestInit) =>
+      new Promise((_, reject) => {
+        const held = setTimeout(() => {}, 5_000);
+        init.signal!.addEventListener("abort", () => { clearTimeout(held); reject(init.signal!.reason); });
+      })) as unknown as typeof fetch;
+    const result = await sendToGithub(report(), meta, { repo: "owner/repo", token: "test-token", timeoutMs: 20, fetch: hanging });
+    assert.equal(result.status, "failed");
+    assert.match(result.error!, /timeout/i);
   });
 
   it("reports GitHub's answer, or that it was not reached, without throwing", async () => {

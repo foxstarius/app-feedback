@@ -5,6 +5,7 @@ export type * from "./report.ts";
 export const SCREENSHOT_BRANCH = "bug-reports";
 export const ISSUE_TITLE_PREFIX = "[Bug report]";
 export const IDEA_TITLE_PREFIX = "[Feature request]";
+export const OTHER_TITLE_PREFIX = "[Feedback]";
 export const MAX_SCREENSHOTS = 3;
 
 const LIMITS = {
@@ -73,7 +74,7 @@ export function cleanReport(body: unknown, options: { maxScreenshotChars?: numbe
   return {
     ok: true,
     report: {
-      kind: given.kind === "idea" ? "idea" : "problem",
+      kind: given.kind === "idea" || given.kind === "other" ? given.kind : "problem",
       title,
       description: text(given.description, LIMITS.description).trim(),
       url: text(given.url, LIMITS.url),
@@ -158,14 +159,20 @@ const isoTime = (value: Date | string) => (typeof value === "string" ? value : v
 
 const keptNote = (count: number) => `_${count === 1 ? "1 screenshot is" : `${count} screenshots are`} kept with the report in the app._`;
 
+const WORDING: Record<FeedbackKind, { prefix: string; heading: string }> = {
+  problem: { prefix: ISSUE_TITLE_PREFIX, heading: "What happened" },
+  idea: { prefix: IDEA_TITLE_PREFIX, heading: "What it would help with" },
+  other: { prefix: OTHER_TITLE_PREFIX, heading: "What they wrote" },
+};
+
 export function buildIssue(
   report: StoredReport,
   meta: ReportMeta,
   screenshots: UploadedScreenshots = { urls: [], errors: [] }
 ): { title: string; body: string } {
-  const idea = report.kind === "idea";
+  const { prefix, heading } = WORDING[report.kind ?? "problem"];
   const host = hostOf(report.url);
-  const title = `${idea ? IDEA_TITLE_PREFIX : ISSUE_TITLE_PREFIX} ${report.title}${host ? ` (${host})` : ""}`.slice(0, 250);
+  const title = `${prefix} ${report.title}${host ? ` (${host})` : ""}`.slice(0, 250);
   const { viewport } = report;
 
   const facts = [
@@ -180,7 +187,7 @@ export function buildIssue(
 
   const { urls, errors, kept = 0 } = screenshots;
   const sections = [
-    report.description ? `## ${idea ? "What it would help with" : "What happened"}\n\n${report.description}` : "",
+    report.description ? `## ${heading}\n\n${report.description}` : "",
     facts.join("  \n"),
     urls.length
       ? `## ${urls.length === 1 ? "Screenshot" : "Screenshots"}\n\n${urls.map((url, i) => `![screenshot ${i + 1}](${url})`).join("\n\n")}`
@@ -223,6 +230,8 @@ export interface GithubTarget {
   token: string;
   /** Sent as User-Agent. */
   app?: string;
+  /** How long to wait for each answer, 20 seconds unless set. */
+  timeoutMs?: number;
   /** For tests. */
   fetch?: typeof fetch;
 }
@@ -237,7 +246,7 @@ export class GithubError extends Error {
 
 /** Calls to one repository, e.g. `github("GET", "/issues/7")`. Throws a `GithubError` when GitHub refuses. */
 export const githubClient =
-  ({ repo, token, app, fetch: fetchImpl = fetch }: GithubTarget) =>
+  ({ repo, token, app, timeoutMs = 20_000, fetch: fetchImpl = fetch }: GithubTarget) =>
   async (method: string, path: string, body?: unknown): Promise<any> => {
     const response = await fetchImpl(`https://api.github.com/repos/${repo}${path}`, {
       method,
@@ -249,7 +258,7 @@ export const githubClient =
         "User-Agent": app || "app-feedback",
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const data: any = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -318,7 +327,7 @@ export async function sendToGithub(report: StoredReport, meta: ReportMeta, optio
   if (!isValidRepo(repo)) return { status: "failed", error: "The repository must be written as owner/name", attemptedAt };
 
   try {
-    const github = githubClient({ repo, token: options.token, app: meta.app, fetch: options.fetch });
+    const github = githubClient({ repo, token: options.token, app: meta.app, timeoutMs: options.timeoutMs, fetch: options.fetch });
     const given = report.screenshots ?? [];
     const uploaded: UploadedScreenshots = { urls: [], errors: [] };
     if (options.screenshots === "off") {

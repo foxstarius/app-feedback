@@ -1,4 +1,5 @@
-export type FeedbackKind = "problem" | "idea";
+/** "other" is for an app that doesn't ask which it is. */
+export type FeedbackKind = "problem" | "idea" | "other";
 
 export interface ReportError {
   message: string;
