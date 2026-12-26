@@ -4,10 +4,15 @@ Bug reports and ideas sent from inside an app. The browser part collects what we
 
 The dialog, the route, sign-in, storage, deletion and all wording stay in the app. There are no runtime dependencies.
 
-```bash
-npm install app-feedback
-npm install html-to-image   # only for the browser part
+## Install
+
+The package is **not on npm yet**. Install it from GitHub, locked to a commit. It is built during the install.
+
+```json
+"app-feedback": "git+https://github.com/foxstarius/app-feedback.git#<commit>"
 ```
+
+The browser part also needs `html-to-image`. npm 12 and later must be told to allow git dependencies (`allow-git`).
 
 ## Server
 
