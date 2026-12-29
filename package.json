@@ -1,6 +1,6 @@
 {
   "name": "app-feedback",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Bug reports and ideas sent from inside an app: collected in the browser, checked on the server, turned into a GitHub issue.",
   "keywords": [
     "feedback",
@@ -18,8 +18,14 @@
   "sideEffects": false,
   "exports": {
     "./server": {
-      "types": "./dist/server.d.ts",
-      "default": "./dist/server.js"
+      "import": {
+        "types": "./dist/server.d.ts",
+        "default": "./dist/server.js"
+      },
+      "require": {
+        "types": "./dist/cjs/server.d.ts",
+        "default": "./dist/cjs/server.js"
+      }
     },
     "./browser": {
       "types": "./dist/browser.d.ts",
@@ -43,12 +49,13 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && echo \"{\\\"type\\\":\\\"commonjs\\\"}\" > dist/cjs/package.json",
     "typecheck": "tsc --noEmit",
     "test": "node --test 'test/*.test.ts'",
-    "check": "npm run typecheck && npm test && npm run build",
+    "check": "npm run typecheck && npm test && npm run build && npm run test:package",
     "prepare": "npm run build",
-    "prepublishOnly": "npm run check"
+    "prepublishOnly": "npm run check",
+    "test:package": "node --test test/package.mjs"
   },
   "peerDependencies": {
     "html-to-image": "^1.11.13"

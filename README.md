@@ -64,6 +64,8 @@ const { errors, console, requests } = getDiagnostics();
 
 ## Development
 
+The server part is built as both an ES module and CommonJS, because Vercel (AWS Lambda) does not let a CommonJS server `require()` an ES module. `npm run test:package` checks that both load.
+
 Needs Node 22.18 or later, which runs the tests' TypeScript directly.
 
 ```bash
